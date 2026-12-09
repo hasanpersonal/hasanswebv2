@@ -9,11 +9,22 @@ npm install
 npm run dev
 ```
 
-To make a production build:
+To make a production build for local preview:
 
 ```sh
 npm run build
+npm run preview
 ```
+
+## Publish directly from the repository root on GitHub Pages
+
+This repository is set up for GitHub Pages **Deploy from a branch → main → /(root)**. Build and copy the compiled site into the repository root before publishing:
+
+```sh
+npm run build:root
+```
+
+Commit the generated root `index.html`, `assets/`, and `.nojekyll` together with your source changes, then select **Settings → Pages → Deploy from a branch → main → /(root)**. The Vite source template stays in `src/index.html`; do not publish the raw `src/` files as the site. The build uses relative asset paths, so it works at the repository Pages subpath too.
 
 ## Homepage settings
 
