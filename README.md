@@ -1,6 +1,6 @@
 # Hasan personal site
 
-A mobile-first, single-page personal bio site built with React and Vite. The homepage lives in `src/pages/HomePage.jsx`, separate from the app entry point (`src/main.jsx`), so future pages can be added alongside it and wired into the shared navigation.
+A mobile-first, single-page personal bio site built with React and Vite. The homepage lives in `src/pages/HomePage.jsx`, separate from the app entry point (`src/main.jsx`). Shared site chrome is defined once in `src/layouts/SiteLayout.jsx`, with the Hasan'sWeb logo, navigation, and footer in reusable components under `src/components/`. Add future pages under `src/pages/` and wrap them in `SiteLayout` to keep those three elements consistent.
 
 ## Run locally
 
