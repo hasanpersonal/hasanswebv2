@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check,
+  ArrowDown, ArrowRight, ArrowUpRight, Check,
   Compass, FolderKanban, Palette, Sparkles, X,
 } from 'lucide-react';
 import { doc, getDoc, setDoc } from 'firebase/firestore/lite';
 import { db } from '../firebase';
-import { SITE_NAV_ITEMS } from '../data/navigation.js';
 import '../styles.css';
 import SiteLayout from '../layouts/SiteLayout.jsx';
 
@@ -22,12 +21,10 @@ const DEFAULTS = {
     heroEyebrow: 'WELCOME TO MY CORNER OF THE WEB',
     heroTitle: 'Hey, I’m Hasan.',
     heroSecondLine: 'Glad you’re here.',
-    scrollPrompt: 'TAKE A LOOK AROUND',
     photoNote: 'A VIEW, SET BY ME',
     linksEyebrow: 'A FEW PLACES TO START',
     linksTitle: 'Find your way.',
     linksAside: 'GOOD THINGS LIVE HERE',
-    detailsAriaLabel: 'More about this site',
     footerMark: 'H.',
     footerCredit: 'DEVELOPED BY HASAN',
     footerSubtitle: 'PERSONAL PROJECT 2026',
@@ -35,28 +32,19 @@ const DEFAULTS = {
   },
   sections: {
     explore: {
-      navTitle: 'Explore',
       label: '01 / A starting point',
       title: 'Explore.',
       description: 'A little bit of everything I’m into right now.',
-      kicker: 'A STARTING POINT',
-      detail: 'Curiosity tends to lead somewhere interesting. This is the place to follow it.',
     },
     about: {
-      navTitle: 'About me',
       label: '02 / The person behind it',
       title: 'About me.',
       description: 'A few words about who I am and what I care about.',
-      kicker: 'THE PERSON BEHIND IT',
-      detail: 'I’m Hasan. This little site is my space to share what I’m learning and making.',
     },
     projects: {
-      navTitle: 'My projects',
       label: '03 / Things in progress',
       title: 'My projects.',
       description: 'Ideas turned into real things, one at a time.',
-      kicker: 'THINGS IN PROGRESS',
-      detail: 'Small experiments, bigger ideas, and the work that happens in between.',
     },
   },
 };
@@ -83,7 +71,6 @@ const COPY_GROUPS = [
       ['heroTitle', 'Main heading'],
       ['heroSecondLine', 'Second heading line'],
       ['paragraph', 'Introduction paragraph'],
-      ['scrollPrompt', 'Scroll link text'],
       ['photoNote', 'Photo caption'],
     ],
   },
@@ -124,19 +111,22 @@ function normalizeSettings(value = {}) {
       )];
     }),
   );
+  const backgroundUrl = textValue(value.backgroundUrl, DEFAULTS.backgroundUrl, 2048);
+  const migratedBackgroundUrl = backgroundUrl.endsWith('/default-background.jpg') ? '' : backgroundUrl;
 
   return {
     paragraph: textValue(value.paragraph, DEFAULTS.paragraph, 420),
     accent: typeof value.accent === 'string' && /^#[0-9a-fA-F]{6}$/.test(value.accent) ? value.accent : DEFAULTS.accent,
-    backgroundUrl: textValue(value.backgroundUrl, DEFAULTS.backgroundUrl, 2048),
+    backgroundUrl: migratedBackgroundUrl,
     copy,
     sections,
   };
 }
 
 function getBackgroundImage(value) {
+  if (!value) return 'none';
   try {
-    const url = new URL(value);
+    const url = new URL(value, window.location.href);
     return ['https:', 'http:'].includes(url.protocol) ? `url("${url.href}")` : 'none';
   } catch {
     return 'none';
@@ -169,6 +159,7 @@ export default function HomePage() {
   const [draft, setDraft] = useState(settings);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [saveState, setSaveState] = useState('idle');
+  const [displayBackgroundUrl, setDisplayBackgroundUrl] = useState(settings.backgroundUrl);
 
   useEffect(() => {
     let active = true;
@@ -185,6 +176,29 @@ export default function HomePage() {
       });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!settings.backgroundUrl.trim()) {
+      setDisplayBackgroundUrl('');
+      return () => { active = false; };
+    }
+
+    let candidate;
+    try {
+      candidate = new URL(settings.backgroundUrl, window.location.href);
+      if (!['https:', 'http:'].includes(candidate.protocol)) throw new Error('Unsupported image URL');
+    } catch {
+      setDisplayBackgroundUrl('');
+      return () => { active = false; };
+    }
+
+    const probe = new Image();
+    probe.onload = () => { if (active) setDisplayBackgroundUrl(candidate.href); };
+    probe.onerror = () => { if (active) setDisplayBackgroundUrl(''); };
+    probe.src = candidate.href;
+    return () => { active = false; probe.onload = null; probe.onerror = null; };
+  }, [settings.backgroundUrl]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--accent', settings.accent);
@@ -224,17 +238,12 @@ export default function HomePage() {
     window.setTimeout(() => setSaveState('idle'), 3600);
   };
 
-  const navigationItems = SITE_NAV_ITEMS.map((item) => ({
-    ...item,
-    title: settings.sections[item.id]?.navTitle ?? item.title,
-  }));
-
   return (
     <SiteLayout
-      backgroundImage={getBackgroundImage(settings.backgroundUrl)}
+      backgroundImage={getBackgroundImage(displayBackgroundUrl)}
       brandName={settings.copy.brandName}
       headerCaption={settings.copy.headerCaption}
-      navItems={navigationItems}
+      navItems={[]}
       homeLabel={settings.copy.homeLabel}
       footerMark={settings.copy.footerMark}
       footerCredit={settings.copy.footerCredit}
@@ -249,8 +258,6 @@ export default function HomePage() {
             <div className="eyebrow"><span className="eyebrow-line" />{settings.copy.heroEyebrow}</div>
             <h1 id="intro-title">{settings.copy.heroTitle}<br /><span className="heading-light">{settings.copy.heroSecondLine}</span></h1>
             <p className="intro-copy">{settings.paragraph}</p>
-            <a className="scroll-cue" href="#quick-links"><span className="scroll-icon"><ArrowDown size={15} /></span>{settings.copy.scrollPrompt}</a>
-            <div className="hero-count"><span>01</span><span className="count-rule" /><span>03</span></div>
           </div>
           <div className="hero-photo-note"><span className="note-dot" />{settings.copy.photoNote}</div>
         </section>
@@ -262,28 +269,18 @@ export default function HomePage() {
           </div>
           <div className="link-board">
             <div className="link-grid">
-              {destinations.map((item, index) => {
+              {destinations.map((item) => {
                 const Icon = item.icon;
                 const section = settings.sections[item.id];
-                return <a className="destination-card" href={`#${item.id}`} key={item.id}>
+                return <a className="destination-card" href={`${import.meta.env.BASE_URL}${item.id}.html`} key={item.id}>
                   <div className="card-top"><span>{section.label}</span><ArrowUpRight className="card-arrow" size={17} /></div>
-                  <div className="card-bottom"><span className="card-icon"><Icon size={19} strokeWidth={1.7} /></span><div><h3>{section.title}</h3><p>{section.description}</p></div><span className="card-number">0{index + 1}</span></div>
+                  <div className="card-bottom"><span className="card-icon"><Icon size={19} strokeWidth={1.7} /></span><div><h3>{section.title}</h3><p>{section.description}</p></div></div>
                 </a>;
               })}
             </div>
           </div>
         </section>
 
-        <section className="details-section" aria-label={settings.copy.detailsAriaLabel}>
-          {destinations.map((item, index) => {
-            const section = settings.sections[item.id];
-            return <article id={item.id} className="detail-row" key={item.id}>
-              <div className="detail-number">0{index + 1}</div>
-              <div><p className="section-kicker">{section.kicker}</p><h2>{section.title}</h2><p>{section.detail}</p></div>
-              <a href="#quick-links" aria-label="Back to the links"><ArrowLeft size={18} /></a>
-            </article>;
-          })}
-        </section>
       </main>
 
       {saveState !== 'idle' && <div className="save-toast" role="status"><span className="toast-check"><Check size={14} /></span>{saveState === 'saving' ? 'Saved on this device…' : saveState === 'saved' ? 'Settings saved to Firebase' : 'Saved on this device · Firebase needs setup'}</div>}
@@ -297,7 +294,6 @@ export default function HomePage() {
               <summary>Logo & navigation</summary>
               <div className="copy-fields-grid">
                 {COPY_GROUPS[0].fields.map(([key, label]) => <CopyField key={key} id={key} label={label} value={draft.copy[key]} onChange={(value) => updateCopy(key, value)} />)}
-                {destinations.map(({ id }) => <CopyField key={`${id}-nav`} id={`${id}-nav`} label={`${id} navigation label`} value={draft.sections[id].navTitle} onChange={(value) => updateSection(id, 'navTitle', value)} />)}
               </div>
             </details>
 
@@ -316,17 +312,14 @@ export default function HomePage() {
             </details>
 
             <details className="copy-editor-group">
-              <summary>Explore, About and Projects text</summary>
+              <summary>Three destination buttons</summary>
               <div className="copy-fields-grid">
                 {destinations.map(({ id }) => <div className="section-copy-fields" key={id}>
-                  <span className="section-copy-title">{draft.sections[id].navTitle}</span>
-                  <CopyField id={`${id}-card-label`} label="Card label" value={draft.sections[id].label} onChange={(value) => updateSection(id, 'label', value)} />
-                  <CopyField id={`${id}-title`} label="Card and section title" value={draft.sections[id].title} onChange={(value) => updateSection(id, 'title', value)} />
-                  <CopyField id={`${id}-card-description`} label="Card description" multiline value={draft.sections[id].description} onChange={(value) => updateSection(id, 'description', value)} />
-                  <CopyField id={`${id}-section-label`} label="Section eyebrow" value={draft.sections[id].kicker} onChange={(value) => updateSection(id, 'kicker', value)} />
-                  <CopyField id={`${id}-section-description`} label="Section paragraph" multiline value={draft.sections[id].detail} onChange={(value) => updateSection(id, 'detail', value)} />
+                  <span className="section-copy-title">{draft.sections[id].title}</span>
+                  <CopyField id={`${id}-card-label`} label="Small card label" value={draft.sections[id].label} onChange={(value) => updateSection(id, 'label', value)} />
+                  <CopyField id={`${id}-title`} label="Button title" value={draft.sections[id].title} onChange={(value) => updateSection(id, 'title', value)} />
+                  <CopyField id={`${id}-card-description`} label="Button description" multiline value={draft.sections[id].description} onChange={(value) => updateSection(id, 'description', value)} />
                 </div>)}
-                <CopyField id="details-aria" label="Accessible section label" value={draft.copy.detailsAriaLabel} onChange={(value) => updateCopy('detailsAriaLabel', value)} />
               </div>
             </details>
 
@@ -340,7 +333,7 @@ export default function HomePage() {
             <details className="copy-editor-group">
               <summary>Background photo</summary>
               <label className="field-label" htmlFor="background-url">Photo URL</label>
-              <div className="input-with-icon"><input id="background-url" type="url" inputMode="url" placeholder="https://…" value={draft.backgroundUrl} onChange={(event) => setDraft({ ...draft, backgroundUrl: event.target.value })} /><span>URL</span></div>
+              <div className="input-with-icon"><input id="background-url" type="text" inputMode="url" placeholder="https://…" value={draft.backgroundUrl} onChange={(event) => setDraft({ ...draft, backgroundUrl: event.target.value })} /><span>URL</span></div>
               <p className="field-hint">The full image stays in frame, without a zoom or crop.</p>
             </details>
 
