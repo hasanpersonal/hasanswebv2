@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowDown, ArrowRight, ArrowUpRight, Check,
-  Compass, FolderKanban, Palette, Sparkles, X,
+  Compass, FolderKanban, Sparkles, X,
 } from 'lucide-react';
 import { doc, getDoc, setDoc } from 'firebase/firestore/lite';
 import { db } from '../firebase';
@@ -10,9 +10,9 @@ import SiteLayout from '../layouts/SiteLayout.jsx';
 
 const STORAGE_KEY = 'hasan-homepage-settings';
 const SETTINGS_REF = doc(db, 'siteContent', 'homepage');
+const ACCENT_COLORS = ['#b8f36b', '#67d9ff', '#bb8cff', '#ff8a72', '#ffd166', '#70e0b2'];
 const DEFAULTS = {
   paragraph: 'A little corner of the internet where I collect the things I’m building, learning, and curious about. Take a look around.',
-  accent: '#b8f36b',
   backgroundUrl: '',
   copy: {
     brandName: "Hasan'sWeb",
@@ -25,10 +25,6 @@ const DEFAULTS = {
     linksEyebrow: 'A FEW PLACES TO START',
     linksTitle: 'Find your way.',
     linksAside: 'GOOD THINGS LIVE HERE',
-    footerMark: 'H.',
-    footerCredit: 'DEVELOPED BY HASAN',
-    footerSubtitle: 'PERSONAL PROJECT 2026',
-    footerBackToTop: 'BACK TO TOP',
   },
   sections: {
     explore: {
@@ -82,15 +78,6 @@ const COPY_GROUPS = [
       ['linksAside', 'Side note'],
     ],
   },
-  {
-    title: 'Footer',
-    fields: [
-      ['footerMark', 'Footer mark'],
-      ['footerCredit', 'Credit line'],
-      ['footerSubtitle', 'Footer subtitle'],
-      ['footerBackToTop', 'Back-to-top link'],
-    ],
-  },
 ];
 
 function textValue(value, fallback, maxLength = 220) {
@@ -116,7 +103,6 @@ function normalizeSettings(value = {}) {
 
   return {
     paragraph: textValue(value.paragraph, DEFAULTS.paragraph, 420),
-    accent: typeof value.accent === 'string' && /^#[0-9a-fA-F]{6}$/.test(value.accent) ? value.accent : DEFAULTS.accent,
     backgroundUrl: migratedBackgroundUrl,
     copy,
     sections,
@@ -201,9 +187,27 @@ export default function HomePage() {
   }, [settings.backgroundUrl]);
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--accent', settings.accent);
+    const root = document.documentElement;
+    let activeAccent = '#b8f36b';
+    root.style.setProperty('--accent', activeAccent);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#090b0f');
-  }, [settings.accent]);
+
+    const pickAccent = () => {
+      const choices = ACCENT_COLORS.filter((color) => color !== activeAccent);
+      activeAccent = choices[Math.floor(Math.random() * choices.length)];
+      root.style.setProperty('--accent', activeAccent);
+    };
+    const handlePointer = () => pickAccent();
+
+    window.addEventListener('pointerdown', handlePointer, { passive: true });
+    window.addEventListener('pointerup', handlePointer, { passive: true });
+    window.addEventListener('pointercancel', handlePointer, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handlePointer);
+      window.removeEventListener('pointerup', handlePointer);
+      window.removeEventListener('pointercancel', handlePointer);
+    };
+  }, []);
 
   const openSettings = () => {
     setDraft(settings);
@@ -245,10 +249,6 @@ export default function HomePage() {
       headerCaption={settings.copy.headerCaption}
       navItems={[]}
       homeLabel={settings.copy.homeLabel}
-      footerMark={settings.copy.footerMark}
-      footerCredit={settings.copy.footerCredit}
-      footerSubtitle={settings.copy.footerSubtitle}
-      footerBackToTop={settings.copy.footerBackToTop}
       onOpenSettings={openSettings}
     >
       <main id="top">
@@ -288,7 +288,7 @@ export default function HomePage() {
       {isSettingsOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
         <section className="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
           <div className="settings-header"><div><span className="section-kicker">MAKE IT YOURS</span><h2 id="settings-title">Site settings<span className="accent-period">.</span></h2></div><button className="close-button" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={19} /></button></div>
-          <p className="settings-intro">Edit the words, photo and color used across your homepage.</p>
+          <p className="settings-intro">Edit your words and background photo. The accent shifts to a new color with every touch.</p>
           <form onSubmit={saveSettings}>
             <details className="copy-editor-group" open>
               <summary>Logo & navigation</summary>
@@ -324,23 +324,10 @@ export default function HomePage() {
             </details>
 
             <details className="copy-editor-group">
-              <summary>Footer</summary>
-              <div className="copy-fields-grid">
-                {COPY_GROUPS[3].fields.map(([key, label]) => <CopyField key={key} id={key} label={label} value={draft.copy[key]} onChange={(value) => updateCopy(key, value)} />)}
-              </div>
-            </details>
-
-            <details className="copy-editor-group">
               <summary>Background photo</summary>
               <label className="field-label" htmlFor="background-url">Photo URL</label>
               <div className="input-with-icon"><input id="background-url" type="text" inputMode="url" placeholder="https://…" value={draft.backgroundUrl} onChange={(event) => setDraft({ ...draft, backgroundUrl: event.target.value })} /><span>URL</span></div>
               <p className="field-hint">The full image stays in frame, without a zoom or crop.</p>
-            </details>
-
-            <details className="copy-editor-group" open>
-              <summary>Accent color</summary>
-              <p className="field-hint">A single accent is used for the glow around buttons, borders and details.</p>
-              <div className="color-control"><input aria-label="Choose accent color" type="color" value={draft.accent} onChange={(event) => setDraft({ ...draft, accent: event.target.value })} /><span className="color-value">{draft.accent.toUpperCase()}</span><Palette size={17} /></div>
             </details>
 
             <div className="settings-actions"><button type="button" className="cancel-button" onClick={() => setSettingsOpen(false)}>Cancel</button><button type="submit" className="save-button">Save all changes <ArrowRight size={16} /></button></div>
