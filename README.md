@@ -28,8 +28,8 @@ Commit the generated root `index.html`, `assets/`, and `.nojekyll` together with
 
 ## Homepage settings
 
-The Settings button edits the homepage introduction, the accent color, and the background image URL. Changes are saved immediately to this browser's local storage, and the app also attempts to sync them to the Firebase Firestore document `siteContent/homepage`.
+The Settings button edits the homepage copy (logo, navigation, hero, cards, detail sections, and footer), accent color, and background image URL. The accent color drives the soft glow around the interface. Changes are saved immediately to this browser's local storage, and the app also attempts to sync them to the Firebase Firestore document `siteContent/homepage`.
 
 The Firebase web configuration is in `src/firebase.js`. It is client-side configuration (not a private credential); use Firebase Console application restrictions and Firestore Security Rules to protect the project. Enable Firestore in the Firebase Console and configure rules before expecting cloud saves. The settings UI is intentionally visible on the public page, so do **not** allow unrestricted public writes to the document on a production site. For a real deployment, add Firebase Authentication and restrict writes to the site owner; until then, local browser storage works without Firestore permissions.
 
-Remote background images are shown in monochrome and under dark overlays so the site keeps its dark, single-accent palette. For best results, use a direct image URL.
+Remote background images stay fully in frame without a cover crop or zoom effect, and are toned monochrome under a dark overlay. The palette follows the referenced browser start page: deep navy surfaces with a bright lime accent by default.
