@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown,
-  Compass, FolderKanban, Menu, Palette, Settings2, Sparkles, X,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check,
+  Compass, FolderKanban, Palette, Sparkles, X,
 } from 'lucide-react';
 import { doc, getDoc, setDoc } from 'firebase/firestore/lite';
 import { db } from '../firebase';
 import '../styles.css';
+import SiteLayout from '../layouts/SiteLayout.jsx';
 
 const STORAGE_KEY = 'hasan-homepage-settings';
 const SETTINGS_REF = doc(db, 'siteContent', 'homepage');
@@ -50,7 +51,6 @@ export default function HomePage() {
   const [settings, setSettings] = useState(getSavedSettings);
   const [draft, setDraft] = useState(settings);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [saveState, setSaveState] = useState('idle');
 
   useEffect(() => {
@@ -100,28 +100,11 @@ export default function HomePage() {
     window.setTimeout(() => setSaveState('idle'), 3600);
   };
 
-  const closeMenu = () => setMobileMenuOpen(false);
-
   return (
-    <div className="site-shell" style={{ '--hero-image': getBackgroundImage(settings.backgroundUrl) }}>
-      <header className="site-header">
-        <a className="wordmark" href="#top" aria-label="Hasan home">HASAN<span className="wordmark-dot">.</span></a>
-        <div className="header-caption"><span className="status-dot" /> PERSONAL SPACE <span className="caption-divider">/</span> EST. 2026</div>
-        <button className="settings-trigger" onClick={openSettings} aria-label="Open site settings" title="Site settings"><Settings2 size={17} /><span>Settings</span></button>
-      </header>
-
-      <nav className={`navigation ${mobileMenuOpen ? 'navigation-open' : ''}`} aria-label="Main navigation">
-        <button className="mobile-nav-toggle" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-expanded={mobileMenuOpen} aria-label="Toggle navigation">
-          {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />} <span>Navigate</span><ChevronDown size={14} />
-        </button>
-        <div className="nav-links">
-          {destinations.map((item, index) => (
-            <a key={item.id} href={`#${item.id}`} onClick={closeMenu}><span className="nav-index">0{index + 1}</span>{item.title}</a>
-          ))}
-        </div>
-        <a className="nav-contact" href="#top">HOME / 2026 <ArrowUpRight size={14} /></a>
-      </nav>
-
+    <SiteLayout
+      backgroundImage={getBackgroundImage(settings.backgroundUrl)}
+      onOpenSettings={openSettings}
+    >
       <main id="top">
         <section className="hero" aria-labelledby="intro-title">
           <div className="hero-tint" />
@@ -158,8 +141,6 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="site-footer"><a className="footer-mark" href="#top">H<span>.</span></a><p>DEVELOPED BY HASAN<br /><span>PERSONAL PROJECT 2026</span></p><a className="back-to-top" href="#top">BACK TO TOP <ArrowUpRight size={14} /></a></footer>
-
       {saveState !== 'idle' && <div className="save-toast" role="status"><span className="toast-check"><Check size={14} /></span>{saveState === 'saving' ? 'Saved on this device…' : saveState === 'saved' ? 'Settings saved to Firebase' : 'Saved on this device · Firebase needs setup'}</div>}
 
       {isSettingsOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
@@ -180,7 +161,7 @@ export default function HomePage() {
           <div className="settings-footnote"><span className="status-dot" /> Settings save on this device and sync to Firebase when Firestore is enabled.</div>
         </section>
       </div>}
-    </div>
+    </SiteLayout>
   );
 }
 
