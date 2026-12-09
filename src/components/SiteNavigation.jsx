@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
 
-export default function SiteNavigation({ items = [] }) {
+export default function SiteNavigation({ items = [], homeLabel = 'HOME / 2026' }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -16,7 +16,7 @@ export default function SiteNavigation({ items = [] }) {
           </a>
         ))}
       </div>
-      <a className="nav-contact" href="#top">HOME / 2026 <ArrowUpRight size={14} /></a>
+      <a className="nav-contact" href="#top">{homeLabel} <ArrowUpRight size={14} /></a>
     </nav>
   );
 }
